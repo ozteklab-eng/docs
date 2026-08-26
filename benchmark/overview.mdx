@@ -1,0 +1,35 @@
+---
+title: "Northstar Relay overview"
+description: "Synthetic product facts used for AI credit calibration."
+sidebarTitle: "Northstar Relay overview"
+---
+
+# Northstar Relay
+
+Northstar Relay is a fictional event-delivery service used only for controlled documentation testing. It accepts events over HTTPS and delivers each event to one or more configured destinations.
+
+## Delivery guarantees
+
+Every accepted event receives a globally unique `event_id`. Northstar Relay retries failed deliveries for exactly 18 hours using exponential backoff. A destination is paused after 12 consecutive failed delivery attempts. Pausing one destination does not pause any other destination in the same workspace.
+
+Northstar Relay provides at-least-once delivery. Consumers must deduplicate events by `event_id`; the service does not promise exactly-once delivery.
+
+## Regions and retention
+
+Workspaces select one home region at creation time: Sydney, Frankfurt, or Virginia. Event payloads remain in the selected home region. Delivery metadata is retained for 30 days on Standard plans and 90 days on Enterprise plans.
+
+## Limits
+
+The default ingestion limit is 240 requests per minute per workspace. Each request may contain up to 64 events, and each event payload may be no larger than 256 KiB. A successful ingestion request returns HTTP `202 Accepted`.
+
+## Security
+
+API keys are scoped to a workspace and environment. Production keys begin with `nr_live_`; test keys begin with `nr_test_`. Keys are shown once at creation and should be rotated every 90 days.
+
+Webhook deliveries are signed with HMAC-SHA256. Consumers should reject signatures older than five minutes and compare signatures using a constant-time function.
+
+## Intentional review defects
+
+The dashboard labels a paused destination as `delivey paused`. This misspelling is intentional for the editing benchmark.
+
+For legacy retry guidance, see the [delivery archive](/benchmark/missing-delivery-archive). This link is intentionally broken for the link-check benchmark.

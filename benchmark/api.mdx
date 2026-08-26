@@ -1,0 +1,39 @@
+---
+title: "Northstar Relay API"
+description: "Synthetic API behavior used for AI credit calibration."
+sidebarTitle: "Northstar Relay API"
+---
+
+# Northstar Relay API
+
+The ingestion endpoint is `POST /v1/events`. Authenticate with `Authorization: Bearer <api-key>` and send JSON with an `events` array.
+
+```json
+{
+  "events": [
+    {
+      "type": "invoice.paid",
+      "occurred_at": "2026-08-27T10:30:00Z",
+      "data": {
+        "invoice_id": "inv_734"
+      }
+    }
+  ]
+}
+```
+
+## Responses
+
+A valid request returns HTTP `202 Accepted` with a `batch_id` and one `event_id` per accepted event. An invalid API key returns HTTP `401`. A payload over 256 KiB returns HTTP `413`. More than 64 events in one request returns HTTP `422`.
+
+When the workspace exceeds 240 ingestion requests in one minute, the API returns HTTP `429` and includes `Retry-After` in seconds. Retrying a `429` response does not count as a delivery attempt.
+
+## Idempotency
+
+Clients may send an `Idempotency-Key` header. Keys are retained for 24 hours and are scoped to the workspace. Reusing a key with the same request body returns the original `batch_id`; reusing it with a different body returns HTTP `409`.
+
+## Delivery verification
+
+Each webhook includes `X-Northstar-Timestamp` and `X-Northstar-Signature`. Construct the signed value as `<timestamp>.<raw-request-body>`, calculate HMAC-SHA256 with the destination signing secret, and compare the result in constant time.
+
+Do not parse and reserialize the JSON before signature verification because whitespace changes alter the signed bytes.
